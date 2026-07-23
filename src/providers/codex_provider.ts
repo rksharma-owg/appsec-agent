@@ -39,10 +39,55 @@ function createIsolatedCodexHome(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'codex-home-'));
 }
 
-function buildCodexEnv(codexHome: string): Record<string, string> {
+const CODEX_CHILD_ENV_ALLOWLIST = new Set([
+  'ALL_PROXY',
+  'CI',
+  'COLORTERM',
+  'COMSPEC',
+  'FORCE_COLOR',
+  'HOME',
+  'HTTP_PROXY',
+  'HTTPS_PROXY',
+  'LANG',
+  'LANGUAGE',
+  'LOGNAME',
+  'NODE_ENV',
+  'NODE_EXTRA_CA_CERTS',
+  'NO_COLOR',
+  'NO_PROXY',
+  'PATH',
+  'PATHEXT',
+  'SHELL',
+  'SSL_CERT_DIR',
+  'SSL_CERT_FILE',
+  'SYSTEMROOT',
+  'TEMP',
+  'TERM',
+  'TMP',
+  'TMPDIR',
+  'USER',
+  'USERNAME',
+  'USERPROFILE',
+  'WINDIR',
+]);
+
+/**
+ * Build a minimal environment for the Codex CLI child.
+ *
+ * Agent runs inspect and may execute code from untrusted repositories. Passing
+ * the complete host environment would expose unrelated application credentials
+ * to those commands. The SDK injects the Codex API key from `clientOptions`
+ * separately, so only OS/runtime variables needed to launch the child belong
+ * here.
+ */
+export function buildCodexEnv(codexHome: string): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
-    if (value !== undefined) {
+    const normalizedKey = key.toUpperCase();
+    if (
+      value !== undefined &&
+      (CODEX_CHILD_ENV_ALLOWLIST.has(normalizedKey) || normalizedKey.startsWith('LC_'))
+    ) {
       env[key] = value;
     }
   }

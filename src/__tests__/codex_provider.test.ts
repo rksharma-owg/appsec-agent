@@ -2,7 +2,12 @@
  * Tests for CodexProvider stream adapter and structured output validation.
  */
 
-import { CodexProvider, roleSpecToCodexThreadOptions, toStrictJsonSchema } from '../providers/codex_provider';
+import {
+  buildCodexEnv,
+  CodexProvider,
+  roleSpecToCodexThreadOptions,
+  toStrictJsonSchema,
+} from '../providers/codex_provider';
 import type { RoleSpec } from '../providers/role_spec';
 import { THREAT_MODEL_REPORT_SCHEMA } from '../schemas/threat_model_report';
 import { DEFAULT_MCP_SERVER_NAME } from '../mcp_internal';
@@ -57,6 +62,25 @@ describe('CodexProvider', () => {
 
   it('has provider id codex', () => {
     expect(new CodexProvider().provider).toBe('codex');
+  });
+
+  it('does not expose unrelated host secrets to the Codex child', () => {
+    process.env.PATH = '/test/bin';
+    process.env.LC_TEST = 'test-locale';
+    process.env.ANTHROPIC_API_KEY = 'anthropic-secret';
+    process.env.AWS_SECRET_ACCESS_KEY = 'aws-secret';
+    process.env.DATABASE_URL = 'postgres://user:password@example.test/db';
+    process.env.GITHUB_TOKEN = 'github-secret';
+
+    const env = buildCodexEnv('/tmp/isolated-codex-home');
+
+    expect(env.PATH).toBe('/test/bin');
+    expect(env.LC_TEST).toBe('test-locale');
+    expect(env.CODEX_HOME).toBe('/tmp/isolated-codex-home');
+    expect(env).not.toHaveProperty('ANTHROPIC_API_KEY');
+    expect(env).not.toHaveProperty('AWS_SECRET_ACCESS_KEY');
+    expect(env).not.toHaveProperty('DATABASE_URL');
+    expect(env).not.toHaveProperty('GITHUB_TOKEN');
   });
 
   describe('toStrictJsonSchema', () => {
