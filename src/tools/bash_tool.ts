@@ -17,6 +17,8 @@ const DANGEROUS_PATTERNS = [
   /chmod\s+777\s+\//,
   /curl\s.*\|\s*(ba)?sh/,
   /wget\s.*\|\s*(ba)?sh/,
+  /`[^`]*`/,
+  /\$\([^)]*\)/,
   /eval\s/,
   /\bsudo\b/,
   /\bsu\s/,
